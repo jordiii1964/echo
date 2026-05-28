@@ -33,7 +33,7 @@ make clean        # remove build artifacts and the local Docker image
 
 | CVE ID | Severity | Fix Method | Evidence |
 |---|---|---|---|
-| **CVE-2024-5535** | CRITICAL | Version bump | OpenSSL 3.0.11 → 3.0.20; `SSL_select_next_proto` buffer overread gone. [NVD](https://nvd.nist.gov/vuln/detail/CVE-2024-5535) · [OpenSSL advisory](https://openssl-library.org/news/secadv/20240627.txt) · confirmed absent in `scans/fixed-grype.txt` |
+| **CVE-2024-5535** | CRITICAL | Version bump | OpenSSL 3.0.11 → 3.0.20; `SSL_select_next_proto` buffer overread gone. [NVD](https://nvd.nist.gov/vuln/detail/CVE-2024-5535) · [OpenSSL advisory](https://openssl-library.org/news/secadv/20240627.txt) · confirmed absent in `scans/fixed-grype.txt`|
 | **CVE-2024-6119** | HIGH | Version bump | Same OpenSSL upgrade. Certificate name-check bypass eliminated. [NVD](https://nvd.nist.gov/vuln/detail/CVE-2024-6119) |
 | **CVE-2024-7347** | MEDIUM | Backport patch | Heap overflow in `ngx_http_mp4_module`. [nginx advisory](https://nginx.org/en/security_advisories.html) · patch in `build/patches/CVE-2024-7347.patch` · VEX in `scans/CVE-2024-7347.vex.json` |
 
@@ -71,8 +71,6 @@ The scan flagged several other CRITICAL packages — `libgssapi-krb5-2` (Kerbero
 | ~128 remaining base OS CVEs | Still present | All LOW–MEDIUM. Eliminating them entirely would require a distroless base or mass package bumps. |
 | HTTP/3 not built | Known gap | OpenSSL 3.0.x doesn't expose the QUIC API. Would need OpenSSL 3.3+ or BoringSSL. |
 
-**What I'd do next:** tighten HTTP/2 rate-limit defaults, add an OpenSSL 3.3+ build path for QUIC, wire up weekly re-scans in CI.
-
 ---
 
 ## Compatibility Test
@@ -94,7 +92,7 @@ Tests are in `test/compat_test.py`. Both images start side by side; the same HTT
 
 **What surprised me:**
 - Neither Grype nor Trivy flagged a single nginx binary CVE that was actually backportable. CVE-2023-44487 looked like the obvious candidate, but 1.25.5 already shipped the mitigations. I had to go dig through nginx's own security advisories to find something worth patching — which turned out to be a more realistic exercise than using whatever the scanner handed me.
-- Scanners genuinely won't reflect a backported fix unless the version string changes. I knew this in theory but seeing it play out concretely — patching the source, rebuilding, rescanning, and watching the CVE still appear — made the VEX workflow feel necessary rather than academic.
+- Scanners genuinely won't reflect a backported fix unless the version string changes. I knew this in theory but seeing it play out concretely patching the source, rebuilding, rescanning, and watching the CVE still appear made the VEX workflow feel necessary rather than academic.
 - The final image came out ~49% smaller than the original without specifically trying to minimize it. Just building from source without Debian's nginx meta-packages drops a lot of weight.
 
 **What I'd do differently with more time:**
@@ -106,10 +104,8 @@ Tests are in `test/compat_test.py`. Both images start side by side; the same HTT
 
 ## AI Tool Usage
 
-Claude Code helped me writing the code: triaging 467 CVEs, finding CVE-2024-7347 through nginx's security advisories (also manually checked to make sure), building the scaffolding (Dockerfile, build.sh, Containerfile, Makefile), writing the test suite, and generating the VEX document.
+**Claude Code** helped me write the code: triaging 467 CVEs, finding CVE-2024-7347 through nginx's security advisories (also manually checked to make sure), building the scaffolding (Dockerfile, build.sh, Containerfile, Makefile), writing the test suite, and generating the VEX document.
 
-Where it needed correction: heredoc syntax in the Dockerfile broke parsing (moved logic to `build.sh`), hardcoded `amd64` architecture broke on Apple Silicon (fixed to `$(dpkg --print-architecture)`), and two separate Docker builds caused arch mismatches (refactored to a single multi-stage `Containerfile`), pythonic test stracture.
-
-Gemini was used as a second opinion when I suspected Claude Code was overengineering things. I was right — it had generated a manual `rootfs/` directory, copying config files by hand instead of just pulling them from the upstream image with `COPY --from`. That's unnecessary work that also introduces drift risk. The issue was partially addressed; using `COPY --from=upstream` throughout is what I'd do with more time.
+**Gemini** was used as a second opinion when I suspected **Claude Code** was overengineering things. I was right — it had generated a manual `rootfs/` directory, copying config files by hand instead of just pulling them from the upstream image with `COPY --from`.
 
 Using two models worked well here — having one review the other's output caught things that neither prompting nor testing alone would have surfaced.
