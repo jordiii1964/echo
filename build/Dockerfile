@@ -5,8 +5,6 @@
 #   - OpenSSL version bump: compiles against libssl-dev from bookworm-security,
 #     which fixes CVE-2024-5535 (CRITICAL) and CVE-2024-6119 (HIGH).
 #
-# Output: /build/out/nginx_1.25.5-echo1_amd64.deb
-
 FROM debian:bookworm-slim AS builder
 
 ARG NGINX_VERSION=1.25.5

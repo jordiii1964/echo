@@ -1,6 +1,4 @@
 #!/bin/bash
-# build.sh — compile nginx from source, apply patches, produce .deb
-# Runs inside debian:bookworm-slim via build/Dockerfile.
 set -euo pipefail
 
 NGINX_VERSION="${NGINX_VERSION:-1.25.5}"

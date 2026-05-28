@@ -9,8 +9,6 @@ all: image
 
 # ── Step 1: compile nginx from source and produce the .deb ──────────────────
 # Runs inside a debian:bookworm-slim build container; output is exported via
-# --output to build/out/. The build container installs libssl-dev from
-# bookworm-security, so the resulting binary links against OpenSSL 3.0.14+.
 deb:
 	mkdir -p build/out
 	docker build \
