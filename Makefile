@@ -7,8 +7,8 @@ DEB_OUT        := build/out/nginx_$(NGINX_VERSION)-echo1_$(shell dpkg --print-ar
 
 all: image
 
-# ── Step 1: compile nginx from source and produce the .deb ──────────────────
-# Runs inside a debian:bookworm-slim build container; output is exported via
+#Step 1: compile nginx from source and produce the .deb
+# Runs inside a debian:bookworm-slim build container
 deb:
 	mkdir -p build/out
 	docker build \
@@ -17,14 +17,14 @@ deb:
 		--output type=local,dest=build/out \
 		build/
 
-# ── Step 2: assemble the final container image from the .deb ────────────────
+#Step 2: assemble the final container image from the .deb
 image:
 	docker build \
 		--file Containerfile \
 		--tag $(IMAGE_NAME):$(IMAGE_TAG) \
 		.
 
-# ── Scanning ────────────────────────────────────────────────────────────────
+# Scanning
 # Scan the unmodified upstream image and save reports to scans/.
 scan-baseline:
 	mkdir -p scans
@@ -37,22 +37,21 @@ scan-fixed: image
 	trivy image $(IMAGE_NAME):$(IMAGE_TAG) > scans/fixed-trivy.txt 2>&1
 	grype     $(IMAGE_NAME):$(IMAGE_TAG) > scans/fixed-grype.txt 2>&1
 	@echo ""
-	@echo "── Trivy diff (CVEs removed) ──────────────────"
+	@echo "Trivy diff (CVEs removed)"
 	@diff scans/baseline-trivy.txt scans/fixed-trivy.txt | grep '^<' | head -30 || true
 	@echo ""
-	@echo "── Trivy diff (VEX suppression) ───────────────"
+	@echo "Trivy diff (VEX suppression)"
 	trivy image --vex scans/CVE-2024-7347.vex.json $(IMAGE_NAME):$(IMAGE_TAG) \
 		> scans/fixed-vex-trivy.txt 2>&1 || true
 
 scan: scan-fixed
 
-# ── Tests ───────────────────────────────────────────────────────────────────
+# Tests
 test: image
 	$(MAKE) -C test test \
 		BASELINE_IMAGE=nginx:$(NGINX_VERSION)-bookworm \
 		PATCHED_IMAGE=$(IMAGE_NAME):$(IMAGE_TAG)
-
-# ── Housekeeping ────────────────────────────────────────────────────────────
+ 
 clean:
 	rm -rf build/out scans/fixed*.txt
 	docker rmi $(IMAGE_NAME):$(IMAGE_TAG) 2>/dev/null || true

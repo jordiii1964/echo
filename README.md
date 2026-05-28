@@ -7,9 +7,13 @@ A source-built replacement for `nginx:1.25-bookworm` with 2 CVEs fixed — one b
 ## Build Instructions
 
 ```bash
-make          # builds .deb from source + assembles the final image
-make test     # runs compatibility tests (requires pip install requests pytest)
-make scan     # rescans and diffs against baseline
+make              # builds .deb from source + assembles the final image (default)
+make deb          # compile nginx from source only, output .deb to build/out/
+make image        # build the final container image (requires deb)
+make test         # run compatibility tests against both images 
+make scan         # scan the fixed image with Trivy + Grype and diff against baseline
+make scan-baseline # scan the original nginx:1.25-bookworm and save to scans/
+make clean        # remove build artifacts and the local Docker image
 ```
 
 ---
@@ -94,10 +98,9 @@ Tests are in `test/compat_test.py`. Both images start side by side; the same HTT
 - The final image came out ~49% smaller than the original without specifically trying to minimize it. Just building from source without Debian's nginx meta-packages drops a lot of weight.
 
 **What I'd do differently with more time:**
-- Add the `bookworm-security` OpenSSL bump to the final `Containerfile` more explicitly — right now it works, but the intent isn't obvious from reading the file.
-- Build against OpenSSL 3.3+ to unlock HTTP/3 (`--with-http_v3_module`). The current build skips it because 3.0.x doesn't expose the QUIC API.
-- Automate the VEX triage step in CI — right now it's a manually created JSON file. Generating it as part of the build pipeline would be cleaner.
-- Pin the base image to a digest rather than a tag to make builds fully reproducible.
+- **Automate VEX triage in CI:** Right now the VEX JSON is manually crafted. I'd integrate this into the pipeline to generate VEX attestations automatically whenever a backported patch is applied.
+- **Unlock HTTP/3:** The build skips `--with-http_v3_module` because Debian Bookworm's OpenSSL 3.0.x lacks the QUIC API. I'd compile against OpenSSL 3.3+ to enable HTTP/3.
+- **Non-root container hardening:** nginx requires root to bind ports 80/443 by default. For a production Kubernetes environment I'd refactor the container to run entirely as an unprivileged user using `CAP_NET_BIND_SERVICE`.
 
 ---
 
